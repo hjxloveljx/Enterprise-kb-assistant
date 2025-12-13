@@ -78,17 +78,34 @@ LIMIT 5;
 列出最近3条
 curl -X POST http://127.0.0.1:8002/chat \
   -H "Content-Type: application/json" \
-  -d '{"text":"列出我最近3条请假记录","user_role":"public","requester":"peter"}'
+  -d '{"text":"列出我最近3条请假记录","user_role":"public","requester":"JAX"}'
 
 
 修改带审批
 curl -X POST http://127.0.0.1:8002/chat \
   -H "Content-Type: application/json" \
-  -d '{"text":"修改请假 LV-4753a38b 改到下周三下午，改成事假","user_role":"public","requester":"peter"}'
-# {"answer":"已修改请假单 LV-4753a38b：\n- 类型：personal\n- 开始：2025-11-29 13:00\n- 结束：2025-11-29 18:00\n- 原因：无","session_id":"sid-185302b244","active_route":"leave"}%
+  -d '{"text":"修改请假 LV-858da3ce 改到下周三下午，改成事假","user_role":"public","requester":"JAX"}'
+# {"answer":"已修改请假单 LV-858da3ce：\n- 类型：personal\n- 开始：2025-12-17 13:00\n- 结束：2025-12-17 18:00\n- 原因：无","session_id":"sid-185302b244","active_route":"leave"}%
 
 
 确认已经修改
 curl -X POST http://127.0.0.1:8002/chat \
   -H "Content-Type: application/json" \
-  -d '{"text":"查我的请假状态 LV-4753a38b","user_role":"public","requester":"peter"}'
+  -d '{"text":"查我的请假状态 LV-858da3ce","user_role":"public","requester":"JAX"}'
+
+重点‼️
+public 用户试图审批（应被拒）
+curl -X POST http://127.0.0.1:8002/chat \
+  -H "Content-Type: application/json"
+  -d '{"text":"审批通过 请假单 LV-858da3ce","user_role":"public","requester":"JAX"}'
+你没有审批权限（需要HR/Admin）
+{"answer":"你没有审批权限（需要 HR/Admin）。","session_id":"sid-7568784287","active_route":"leave"}
+
+
+hr/admin去审批（应通过）
+curl -X POST http://127.0.0.1:8002/chat \
+  -H "Content-Type: application/json" \
+  -d '{"text":"审批通过 LV-858da3ce","user_role":"hr","requester":"JAX"}'
+
+{"answer":"已审批通过请假单 LV-858da3ce。","session_id":"sid-bb9f2f7319","active_route":"leave"}
+已审批通过请假单LV-c0ad6329
