@@ -74,3 +74,21 @@ SELECT leave_id, requester, status, start_time, end_time
 FROM leave_requests
 ORDER BY id DESC
 LIMIT 5;
+
+列出最近3条
+curl -X POST http://127.0.0.1:8002/chat \
+  -H "Content-Type: application/json" \
+  -d '{"text":"列出我最近3条请假记录","user_role":"public","requester":"peter"}'
+
+
+修改带审批
+curl -X POST http://127.0.0.1:8002/chat \
+  -H "Content-Type: application/json" \
+  -d '{"text":"修改请假 LV-4753a38b 改到下周三下午，改成事假","user_role":"public","requester":"peter"}'
+# {"answer":"已修改请假单 LV-4753a38b：\n- 类型：personal\n- 开始：2025-11-29 13:00\n- 结束：2025-11-29 18:00\n- 原因：无","session_id":"sid-185302b244","active_route":"leave"}%
+
+
+确认已经修改
+curl -X POST http://127.0.0.1:8002/chat \
+  -H "Content-Type: application/json" \
+  -d '{"text":"查我的请假状态 LV-4753a38b","user_role":"public","requester":"peter"}'

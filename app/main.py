@@ -11,7 +11,6 @@ from fastapi import FastAPI, UploadFile, File, Form, HTTPException
 from pydantic import BaseModel
 from app.router_graph import router_graph
 from app.db.redis_session import load_session, save_session
-
 app = FastAPI(title="Enterprise KB Assistant")
 
 DATA_DOCS_DIR = Path("./data/docs")
