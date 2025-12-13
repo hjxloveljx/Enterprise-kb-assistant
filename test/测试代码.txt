@@ -1,0 +1,43 @@
+python -m app.ingestion.build_index
+
+uvicorn app.main:app --reload --port 8002
+
+#这条代码可以在任意位置测试
+curl -X POST http://127.0.0.1:8002/chat \
+  -H "Content-Type: application/json" \
+  -d '{"text":"年假怎么申请？","user_role":"public"}'
+
+测试的时候如果出现Internal Server Error错误，立刻去代码里看输出，一定是Python代码报错了。
+
+
+
+uvicorn app.main:app --reload --port 8002
+测试
+#这条代码只能在位置测试
+curl -X POST "http://127.0.0.1:8002/ingest" \
+  -F "file=@/home/hjx/PycharmProjects/Enterprise-kb-assistant /data/docs/制度示例1_员工年假与请假管理办法.docx" \
+  -F "visibility=public"
+
+看到类似，正确
+{"saved_as":"data/docs/1763797854_41837761cfd74278adaa786b39b33746.docx","visibility":"public","doc_id":null,"chunks":1}%
+
+如果需要全量重建：
+curl -X POST "http://127.0.0.1:8002/reindex" -F "visibility_default=public"
+
+测试ui
+streamlit run ui/streamlit_app.py
+
+之后测试
+启动服务uvicorn app.main:app --reload --port 8002
+项目路径下：
+ curl -X POST http://127.0.0.1:8002/chat \
+  -H "Content-Type: application/json" \
+  -d '{"text":"我要请年假，2025-12-26 09:00 到 2025-12-26 18:00","user_role":"public","requester":"JAX","session_id":"s1"}'
+我这边可以得到结果
+{"answer":"缺少信息：start_time、end_time。请补充/修正后再说一次。"}%
+
+curl -X POST http://127.0.0.1:8002/chat \
+  -H "Content-Type: application/json" \
+  -d '{"text":"确认","user_role":"public","requester":"JAX","session_id":"s1"}'
+得到结果
+{"answer":"已为你提交请假申请，编号 LV-ec201af1，等待审批。"哦}%
