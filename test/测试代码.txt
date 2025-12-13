@@ -41,3 +41,36 @@ curl -X POST http://127.0.0.1:8002/chat \
   -d '{"text":"确认","user_role":"public","requester":"JAX","session_id":"s1"}'
 得到结果
 {"answer":"已为你提交请假申请，编号 LV-ec201af1，等待审批。"哦}%
+
+测试4个curl
+curl -X POST http://127.0.0.1:8002/chat \
+  -H "Content-Type: application/json" \
+  -d '{"text":"我下周二想请一天年假","user_role":"public","requester":"JAX"}'
+得到下面json
+{"answer":"请确认你的请假信息：\n- 类型：annual\n- 开始：2025-12-16 09:00\n- 结束：2025-12-16 18:00\n- 时长：1.12 天\n- 原因：无\n回复“确认”提交，或直接回复修改后的信息。","session_id":"
+sid-843aaad187","active_route":"leave"}
+确认
+curl -X POST http://127.0.0.1:8002/chat \
+  -H "Content-Type: application/json" \
+  -d '{"text":"确认","user_role":"public","requester":"JAX","session_id":"sid-843aaad187"}'
+
+查状态
+ curl -X POST http://127.0.0.1:8002/chat \
+  -H "Content-Type: application/json" \
+  -d '{"text":"查我的请假状态 LV-858da3ce","user_role":"public","requester":"JAX"}'
+
+取消
+curl -X POST http://127.0.0.1:8002/chat \
+  -H "Content-Type: application/json" \
+  -d '{"text":"取消请假申请 LV-0b9880a8","user_role":"public","requester":"peter"}'
+
+再查一次状态
+curl -X POST http://127.0.0.1:8002/chat \
+  -H "Content-Type: application/json" \
+  -d '{"text":"查我的请假状态 LV-858da3ce","user_role":"public","requester":"JAX"}'
+
+最后mysql里看
+SELECT leave_id, requester, status, start_time, end_time
+FROM leave_requests
+ORDER BY id DESC
+LIMIT 5;
