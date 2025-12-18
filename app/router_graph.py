@@ -1,9 +1,9 @@
 from __future__ import annotations
 from typing import TypedDict, Any
 from langgraph.graph import StateGraph, START, END
-
 from app.rag.qa_graph import build_qa_graph
 from app.workflows.leave.leave_graph import build_leave_graph
+
 class RouterState(TypedDict, total=False):  # 顶层状态结构，total=False表示下面所有字段都是可选的
     question: str  # 给QA的问题
     text: str  # 用户原始文本
