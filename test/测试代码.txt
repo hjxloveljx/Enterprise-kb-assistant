@@ -1,5 +1,7 @@
 启动redis
 sudo docker run --name some-redis -d -p 6379:6379 redis:7 redis-server --save 60 1 --loglevel warning
+sudo docker restart some-redis
+
 启动chroma
 sudo docker run -p 8000:8000 chromadb/chroma
 
@@ -119,3 +121,39 @@ curl -X POST http://127.0.0.1:8002/chat \
 curl -X POST http://127.0.0.1:8002/chat \
   -H "Content-Type: application/json" \
   -d '{"text":"驳回 LV-c0ad6329 因为时间冲突","user_role":"admin","requester":"bob"}'
+
+
+最终测试：
+1. 注册
+curl -s -X POST http://127.0.0.1:8002/auth/register \
+  -H 'Content-Type: application/json' \
+  -d '{"username":"peter","password":"123456","email":"peter@google.com"}' | jq
+
+2. 登录拿token
+TOKEN=$(curl -s -X POST http://127.0.0.1:8002/auth/login \
+  -H 'Content-Type: application/json' \
+  -d '{"username":"peter","password":"123456"}' | jq -r .access_token)
+
+echo $TOKEN
+
+3. 验证登录状态
+curl -s http://127.0.0.1:8002/auth/me \
+  -H "Authorization: Bearer $TOKEN" | jq
+
+4. 搞一个管理员
+curl -s -X POST http://127.0.0.1:8002/auth/register \
+  -H 'Content-Type: application/json' \
+  -d '{"username":"admin","password":"123456","email":"admin@google.com"}' | jq
+
+INSERT IGNORE INTO user_roles (user_id, role_id)
+SELECT u.id, r.id
+FROM users u, roles r
+WHERE u.username='admin' AND r.code='admin';
+
+
+5. 用rbac验证权限管理接口可用
+curl -s http://127.0.0.1:8002/rbac/roles \
+  -H "Authorization: Bearer $TOKEN" | jq
+
+curl -s http://127.0.0.1:8002/rbac/permissions \
+  -H "Authorization: Bearer $TOKEN" | jq
