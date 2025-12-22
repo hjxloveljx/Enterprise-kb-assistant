@@ -10,6 +10,7 @@ import chromadb
 from fastapi import FastAPI, UploadFile, File, Form, HTTPException
 from pydantic import BaseModel
 from app.router_graph import router_graph
+# from app.api.auth_api import router as auth_router  # 注意路径可能需要调整
 from app.db.redis_session import load_session, save_session
 app = FastAPI(title="Enterprise KB Assistant")
 
@@ -17,6 +18,11 @@ DATA_DOCS_DIR = Path("./data/docs")
 SESSIONS: dict[str, dict] = {}#存在内存中，后期优化存到redis
 DATA_DOCS_DIR.mkdir(parents=True, exist_ok=True)
 
+
+from app.api import auth_api
+app.include_router(auth_api.router)
+from app.api import rbac_api
+app.include_router(rbac_api.router)
 class ChatReq(BaseModel):
     text: str
     user_role: str = "public"
