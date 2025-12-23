@@ -184,3 +184,57 @@ curl -s -X PUT http://127.0.0.1:8002/rbac/users/jerry/roles \
   -H 'Content-Type: application/json' \
   -d '{"role_codes":["hr"]}' | jq
 
+
+7. 验证权限真的拦住了业务
+7.1 非管理员不能上传知识库
+TOM_TOKEN=$(curl -s -X POST http://127.0.0.1:8002/auth/login \
+  -H 'Content-Type: application/json' \
+  -d '{"username":"tom","password":"123456"}' | jq -r .access_token)
+
+
+echo $TOKEN | head
+
+
+curl -i -X POST http://127.0.0.1:8002/ingest \
+  -H "Authorization: Bearer $TOM_TOKEN" \
+  -F "file=@./test.txt" \
+  -F "visibility=public"
+此时应该报错说没有权限
+
+
+7.2 然后管理员来搞
+ADMIN_TOKEN=$(curl -s -X POST http://127.0.0.1:8002/auth/login \
+  -H 'Content-Type: application/json' \
+  -d '{"username":"admin","password":"123456"}' | jq -r .access_token)
+
+curl -i -X POST http://127.0.0.1:8002/ingest \
+  -H "Authorization: Bearer $ADMIN_TOKEN" \
+  -F "file=@./test.txt" \
+  -F "visibility=internal"
+
+⚠️这个文档里要写tom的考试成绩是999分
+internal表示每部文档，即不是被所欧人搜索到
+
+7.3 看看文档检索
+curl -i -X POST http://127.0.0.1:8002/chat \
+  -H "Authorization: Bearer $TOM_TOKEN" \
+  -H 'Content-Type: application/json' \
+  -d '{"text":"tom考试成绩是多少？"}'
+应该枷锁不到内部文档中的内容
+
+7.4 之后给tom一个角色，比如hr或者it
+curl -s -X PUT http://127.0.0.1:8002/rbac/users/tom/roles \
+  -H "Authorization: Bearer $ADMIN_TOKEN" \
+  -H 'Content-Type: application/json' \
+  -d '{"role_codes":["hr","it"]}' | jq
+
+记得重新给tom一个token
+TOM_TOKEN=$(curl -s -X POST http://127.0.0.1:8002/auth/login \
+  -H 'Content-Type: application/json' \
+  -d '{"username":"tom","password":"123456"}' | jq -r .access_token)
+
+7.5 最后再检索
+curl -i -X POST http://127.0.0.1:8002/chat \
+  -H "Authorization: Bearer $TOM_TOKEN" \
+  -H 'Content-Type: application/json' \
+  -d '{"text":"tom考试成绩是多少？"}'
