@@ -1,4 +1,9 @@
 from __future__ import annotations
+
+from sqlalchemy.sql.functions import current_user
+
+from app.api.auth_api import get_current_user
+from app.db import kb_db
 from app.deps import get_vs, get_embeddings
 from app.ingestion.loder import load_single_file, split_with_visibility, load_docs, split_docs
 from app.config import settings
@@ -7,11 +12,14 @@ import uuid
 from pathlib import Path
 from typing import Optional
 import chromadb
-from fastapi import FastAPI, UploadFile, File, Form, HTTPException
+from fastapi import FastAPI, UploadFile, File, Form, HTTPException, Depends
 from pydantic import BaseModel
+
+from app.model.auth_model import UserInDB
 from app.router_graph import router_graph
-# from app.api.auth_api import router as auth_router  # 注意路径可能需要调整
 from app.db.redis_session import load_session, save_session
+from app.secutiry.rbac.perm import check_permission
+
 app = FastAPI(title="Enterprise KB Assistant")
 
 DATA_DOCS_DIR = Path("./data/docs")
@@ -23,6 +31,8 @@ from app.api import auth_api
 app.include_router(auth_api.router)
 from app.api import rbac_api
 app.include_router(rbac_api.router)
+from app.api import kb_api
+app.include_router(kb_api.router)
 class ChatReq(BaseModel):
     text: str
     user_role: str = "public"
@@ -64,19 +74,28 @@ async def ingest(
     file: UploadFile = File(...),
     visibility: str = Form("public"),
     doc_id: Optional[str] = Form(None),
+    overwrite: bool = Form(False),
+    current_user: UserInDB = Depends(get_current_user),
 ):
-    """
-    Upload a single document and upsert into Chroma.
+    check_permission(current_user, "kb.manage_docs")
 
-    - Saves file to ./data/docs/
-    - Loads & splits into chunks
-    - Attaches visibility/doc_id metadata
-    - Upserts into the configured Chroma collection
-    """
     if not file.filename:
         raise HTTPException(status_code=400, detail="Empty filename")
 
     visibility = (visibility or "public").strip().lower()
+    doc_id = (doc_id or f"doc-{uuid.uuid4().hex[:12]}").strip()
+
+    existed = kb_db.get_kb_document(doc_id)
+    if existed and not overwrite:
+        raise HTTPException(status_code=409, detail=f"doc_id already exists: {doc_id}")
+
+    if existed and overwrite:
+        from app.rag.chroma_admin import delete_by_doc_id
+
+        try:
+            delete_by_doc_id(doc_id)
+        except Exception:
+            pass
 
     suffix = Path(file.filename).suffix
     safe_name = f"{int(time.time())}_{uuid.uuid4().hex}{suffix}"
@@ -91,7 +110,15 @@ async def ingest(
     if not docs:
         raise HTTPException(status_code=400, detail=f"Unsupported or empty file type: {suffix}")
 
-    chunks = split_with_visibility(docs, visibility=visibility, doc_id=doc_id)
+    extra_meta = {
+        "original_filename": file.filename,
+        "stored_path": str(save_path),
+        "uploader_user_id": current_user.id,
+        "uploader_username": current_user.username,
+        "uploaded_at": int(time.time()),
+    }
+
+    chunks = split_with_visibility(docs, visibility=visibility, doc_id=doc_id, extra_meta=extra_meta)
 
     vs = get_vs()
     vs.add_documents(chunks)
@@ -100,11 +127,32 @@ async def ingest(
     except Exception:
         pass
 
+    try:
+        from app.rag.chroma_admin import count_by_doc_id
+
+        chroma_cnt = count_by_doc_id(doc_id)
+    except Exception:
+        chroma_cnt = len(chunks)
+
+    try:
+        kb_db.upsert_kb_document(
+            doc_id=doc_id,
+            original_filename=file.filename,
+            stored_path=str(save_path),
+            visibility=visibility,
+            uploader_user_id=current_user.id,
+            uploader_username=current_user.username,
+            chunk_count=chroma_cnt,
+        )
+    except Exception:
+        pass
+
     return {
         "saved_as": str(save_path),
         "visibility": visibility,
         "doc_id": doc_id,
-        "chunks": len(chunks),
+        "chunks": chroma_cnt,
+        "overwrote": bool(existed and overwrite),
     }
 
 

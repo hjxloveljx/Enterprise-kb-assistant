@@ -11,7 +11,8 @@ def get_collection():
 
 
 def delete_by_doc_id(doc_id: str) -> int:
-    col = get_collection()
+    # chromadb特有的api用来按照doc_id删除其中的一个文档
+    col = get_collection()  # 这个函数用于获取我向量数据中集合的名字
     try:
         before = col.count()
         col.delete(where={"doc_id": doc_id})
@@ -39,6 +40,7 @@ def count_by_doc_id(doc_id: str) -> int:
 
 
 def update_visibility_by_doc_id(doc_id: str, visibility: str) -> int:
+    # 更新文档的可见性
     col = get_collection()
     ids, metas = get_ids_and_metadatas_by_doc_id(doc_id)
     if not ids:

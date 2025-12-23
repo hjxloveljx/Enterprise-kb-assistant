@@ -238,3 +238,71 @@ curl -i -X POST http://127.0.0.1:8002/chat \
   -H "Authorization: Bearer $TOM_TOKEN" \
   -H 'Content-Type: application/json' \
   -d '{"text":"tom考试成绩是多少？"}'
+
+✅✅✅✅✅✅✅✅✅✅✅✅✅✅✅✅✅✅✅✅
+然后我们最早做kb的时候还没做权限，所以现在得修改一下，更灵活的方式是
+-- 1) 新增角色
+INSERT IGNORE INTO roles (code, name, description, is_system)
+VALUES ('kb_admin', '知识库管理员', '可管理知识库文档（上传/删除/重建索引/改可见性）', 1);
+
+-- 2) 绑定权限：kb_admin拿kb全套
+INSERT IGNORE INTO role_permissions (role_id, permission_id)
+SELECT r.id, p.id
+FROM roles r
+JOIN permissions p
+WHERE r.code='kb_admin' AND p.code IN ('kb.view_public','kb.view_internal','kb.manage_docs');
+
+-- 然后拿一个用户来测试
+INSERT IGNORE INTO user_roles (user_id, role_id)
+SELECT u.id, r.id
+FROM users u
+JOIN roles r
+WHERE u.username='peter' AND r.code='kb_admin';
+
+后面记得用peter测试
+
+或者一个不太灵活的方案————这个不要做了，不太好
+INSERT IGNORE INTO role_permissions (role_id, permission_id)
+SELECT r.id, p.id
+FROM roles r
+JOIN permissions p
+WHERE r.code IN ('hr','it') AND p.code = 'kb.manage_docs';
+
+
+测试
+0. 线用之前的pter登录一下拿到token
+TOKEN=$(curl -s -X POST http://127.0.0.1:8002/auth/login \
+  -H 'Content-Type: application/json' \
+  -d '{"username":"peter","password":"123456"}' | jq -r .access_token)
+
+echo $TOKEN
+
+1. 先弄一个文件爱上传入库
+curl -X POST http://127.0.0.1:8002/ingest \
+  -H "Authorization: Bearer $TOKEN" \
+  -F "visibility=public" \
+  -F "file=@./demo.txt"
+
+peter同学是一个男生，今年18岁。
+
+
+2. 看看文件列表
+curl -H "Authorization: Bearer $TOKEN" \
+  "http://127.0.0.1:8002/kb/docs?include_chroma_count=true"
+
+这一步骤里有一个doc id，要记住，下面要用，此处时doc-82e78fc870ab
+
+3. 修改一下可见性
+curl -X PATCH "http://127.0.0.1:8002/kb/docs/doc-82e78fc870ab/visibility" \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"visibility":"internal"}'
+
+4. 重嵌入
+curl -X POST "http://127.0.0.1:8002/kb/docs/doc-82e78fc870ab/reembed" \
+  -H "Authorization: Bearer $TOKEN"
+
+
+5. 删除（可选删除原文件）
+curl -X DELETE "http://127.0.0.1:8002/kb/docs/doc-82e78fc870ab?delete_file=true" \
+  -H "Authorization: Bearer $TOKEN"
