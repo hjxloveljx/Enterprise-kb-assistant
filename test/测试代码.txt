@@ -273,7 +273,7 @@ WHERE r.code IN ('hr','it') AND p.code = 'kb.manage_docs';
 0. 线用之前的pter登录一下拿到token
 TOKEN=$(curl -s -X POST http://127.0.0.1:8002/auth/login \
   -H 'Content-Type: application/json' \
-  -d '{"username":"peter","password":"123456"}' | jq -r .access_token)
+  -d '{"username":"JAX","password":"123456"}' | jq -r .access_token)
 
 echo $TOKEN
 
@@ -283,7 +283,7 @@ curl -X POST http://127.0.0.1:8002/ingest \
   -F "visibility=public" \
   -F "file=@./demo.txt"
 
-peter同学是一个男生，今年18岁。
+JAX同学是一个男生，今年18岁。
 
 
 2. 看看文件列表
@@ -306,3 +306,20 @@ curl -X POST "http://127.0.0.1:8002/kb/docs/doc-82e78fc870ab/reembed" \
 5. 删除（可选删除原文件）
 curl -X DELETE "http://127.0.0.1:8002/kb/docs/doc-82e78fc870ab?delete_file=true" \
   -H "Authorization: Bearer $TOKEN"
+
+
+curl -X POST http://127.0.0.1:8002/ingest
+    -H "Authorization: Bearer $TOKEN"
+    -F "doc_id=doc-82e78fc870ab"
+    -F "overwrite=true"
+    -F "delete_old_file=true"
+    -F "visibility=internal"
+    -F "file=@./demo.txt" | jq
+
+测试
+curl -H "Authorization: Bearer $TOKEN" \
+  "http://127.0.0.1:8002/kb/docs/page?q=pdf&limit=10&offset=0&order_by=updated_at&desc=true" | jq
+
+分页
+curl -H "Authorization: Bearer $TOKEN" \
+  "http://127.0.0.1:8002/kb/docs/page?q=pdf&limit=10&offset=0&order_by=updated_at&desc=true" | jq
