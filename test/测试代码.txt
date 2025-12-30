@@ -323,3 +323,18 @@ curl -H "Authorization: Bearer $TOKEN" \
 分页
 curl -H "Authorization: Bearer $TOKEN" \
   "http://127.0.0.1:8002/kb/docs/page?q=pdf&limit=10&offset=0&order_by=updated_at&desc=true" | jq
+
+
+9. 测试
+TOKEN=$(curl -s -X POST http://127.0.0.1:8002/auth/login \
+  -H 'Content-Type: application/json' \
+  -d '{"username":"JAX","password":"123456"}' | jq -r .access_token)
+
+
+curl -X POST http://127.0.0.1:8002/audio/ingest \
+  -H "Authorization: Bearer $TOKEN" \
+  -F "visibility=internal" \
+  -F "file=@./1.m4a" | jq
+
+curl -H "Authorization: Bearer $TOKEN" \
+  "http://127.0.0.1:8002/audio/search?q=预算&k=5" | jq

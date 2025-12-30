@@ -133,6 +133,7 @@ def get_visibility_config(v:str) -> str:
         with conn.cursor() as cur:
             cur.execute(
                 "Select name from visibility_config where name=%s",
+                (v,)
             )
             return cur.fetchone()
 
