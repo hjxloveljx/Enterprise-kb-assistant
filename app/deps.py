@@ -1,6 +1,6 @@
 from langchain_openai import ChatOpenAI, OpenAIEmbeddings
 from app.config import settings
-from app.rag.vectorstore import get_vectorstore
+from app.rag.vectorstore import get_vectorstore, get_audio_vectorstore
 from langchain_community.chat_models import ChatOpenAI
 from langchain_huggingface import HuggingFaceEmbeddings
 
@@ -40,3 +40,5 @@ def get_vs():
     return get_vectorstore(get_embeddings())
 
 
+def get_audio_vs():
+    return get_audio_vectorstore(get_embeddings())

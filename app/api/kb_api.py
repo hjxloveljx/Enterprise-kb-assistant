@@ -9,7 +9,7 @@ from app.api.auth_api import UserInDB, get_current_user
 from app.db import kb_db
 from app.db.kb_db import get_visibility_config
 from app.ingestion.loder import load_single_file,split_with_visibility
-from app.secutiry.rbac.perm import check_permission
+from app.security.rbac.perm import check_permission
 from app.rag.chroma_admin import count_by_doc_id, delete_by_doc_id, update_visibility_by_doc_id
 from app.model.kb_model import KBDocListItem, KBDocDetail, KBDocVisibilityUpdateReq, KBDocReembedResp, KBDocPageResp
 

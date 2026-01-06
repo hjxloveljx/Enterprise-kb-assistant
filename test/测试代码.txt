@@ -5,6 +5,15 @@ sudo docker restart some-redis
 启动chroma
 sudo docker run -p 8000:8000 chromadb/chroma
 
+启动rabbitmq
+docker run -d --name rmq \
+  -p 5672:5672 \
+  -p 15672:15672 \
+  -e RABBITMQ_DEFAULT_USER=peter \
+  -e RABBITMQ_DEFAULT_PASS=123456 \
+  rabbitmq:4.2-management
+管理台http://127.0.0.1:15672
+
 python -m app.ingestion.build_index
 
 uvicorn app.main:app --reload --port 8002
@@ -336,5 +345,20 @@ curl -X POST http://127.0.0.1:8002/audio/ingest \
   -F "visibility=internal" \
   -F "file=@./1.m4a" | jq
 
-curl -H "Authorization: Bearer $TOKEN" \
-  "http://127.0.0.1:8002/audio/search?q=预算&k=5" | jq
+curl -G -H "Authorization: Bearer $TOKEN" \
+  --data-urlencode "q=吃什么" \
+  --data-urlencode "k=5" \
+  "http://127.0.0.1:8002/audio/search" | jq
+
+下面去数据库里看看自己的audio id在放进去
+这个主要测试对音频aud-633e29672104把1到10喵这一段裁出来，导出成clip.mp3
+curl -L -o clip.mp3 \
+  -H "Authorization: Bearer $TOKEN" \
+  "http://127.0.0.1:8002/audio/aud-70cde3dbedeb/clip?start_ms=1000&end_ms=10000"
+
+
+下面按检索命中段ID裁剪，注意这里有2个id，一个音频的id， 一个是segment_id。
+最后注意自己有几段哦，最后的1是第一段index那个
+curl -L -o seg.mp3 \
+  -H "Authorization: Bearer $TOKEN" \
+  "http://127.0.0.1:8002/audio/aud-70cde3dbedeb/clip?segment_id=aud-70cde3dbedeb:1"

@@ -7,4 +7,4 @@ def audio_similarity_search_for_user(query: str, user, k: int = 6):
     # allowed = compute_allowed_kb_visibilities(user)
     docs = vs.similarity_search(query, k=k, filter={"visibility": {"$in":['public']}})
 
-    return docs, 'public'
+    return docs, ['public']
