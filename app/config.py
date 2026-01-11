@@ -5,7 +5,7 @@ import os
 load_dotenv()
 
 class Settings(BaseModel):
-    base_url: str = "http://api.deepseek.com/v1"
+    base_url: str = "https://api.deepseek.com/v1"
     openai_api_key: str = os.getenv("DEEPSEEK_API_KEY", "")
     model_name: str = os.getenv("MODEL_NAME", "deepseek-chat")
     chroma_dir: str = os.getenv("CHROMA_DIR", "./data/chroma")
@@ -21,6 +21,19 @@ class Settings(BaseModel):
     audio_dir: str = "data/audio"
     audio_wav_dir: str = "data/audio_wav"
     audio_clip_dir: str = "data/audio_clips"
+
+    es_url: str = os.getenv("ES_URL", "http://127.0.0.1:9200")
+    es_audio_index: str = os.getenv("ES_AUDIO_INDEX", "audio_segments_v1")
+
+    audio_hybrid_top_v: int = int(os.getenv("AUDIO_HYBRID_TOP_V", "50"))
+    audio_hybrid_top_b: int = int(os.getenv("AUDIO_HYBRID_TOP_B", "50"))
+    audio_hybrid_top_n_rerank: int = int(os.getenv("AUDIO_HYBRID_TOP_N_RERANK", "30"))
+    audio_rrf_k0: int = int(os.getenv("AUDIO_RRF_K0", "60"))
+
+    audio_rerank_model: str = os.getenv("AUDIO_RERANK_MODEL", "BAAI/bge-reranker-base")
+    audio_rerank_batch_size: int = int(os.getenv("AUDIO_RERANK_BATCH_SIZE", "16"))
+    audio_rerank_max_len: int = int(os.getenv("AUDIO_RERANK_MAX_LEN", "512"))
+    audio_rerank_min_score: float = float(os.getenv("AUDIO_RERANK_MIN_SCORE", "-1e9"))
 
 
 # 参数调优建议

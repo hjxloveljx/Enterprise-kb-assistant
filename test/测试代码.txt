@@ -12,6 +12,9 @@ docker run -d --name rmq \
   -e RABBITMQ_DEFAULT_USER=peter \
   -e RABBITMQ_DEFAULT_PASS=123456 \
   rabbitmq:4.2-management
+
+sudo docker restart rmq
+
 管理台http://127.0.0.1:15672
 
 python -m app.ingestion.build_index
