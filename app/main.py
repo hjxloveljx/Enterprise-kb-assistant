@@ -17,7 +17,7 @@ from pydantic import BaseModel
 from app.model.auth_model import UserInDB
 from app.router_graph import router_graph
 from app.db.redis_session import load_session, save_session
-from app.security.rbac.perm import check_permission
+from app.security_package.rbac.perm import check_permission
 
 app = FastAPI(title="Enterprise KB Assistant")
 
@@ -25,8 +25,8 @@ DATA_DOCS_DIR = Path("./data/docs")
 SESSIONS: dict[str, dict] = {}#存在内存中，后期优化存到redis
 DATA_DOCS_DIR.mkdir(parents=True, exist_ok=True)
 
-from app.api.audio_api import router as audio_router
-app.include_router(audio_router)
+from app.api import audio_api
+app.include_router(audio_api.router)
 from app.api import auth_api
 app.include_router(auth_api.router)
 from app.api import rbac_api
