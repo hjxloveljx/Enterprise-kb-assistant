@@ -1,8 +1,6 @@
 from __future__ import annotations
-
 from typing import Optional, List, Any
-from pydantic import BaseModel
-from pydantic import Field
+from pydantic import BaseModel, Field
 
 class AudioAskReq(BaseModel):
     question: str = Field(..., min_length=1)

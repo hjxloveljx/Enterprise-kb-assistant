@@ -16,7 +16,8 @@ from app.deps import get_audio_vs
 from app.model.audio_model import AudioIngestAsyncResp, AudioJobResp, AudioDocDetail, AudioSearchResp, AudioSearchHit, \
     AudioAskResp, AudioAskReq, AudioCitation
 from app.security_package.rbac.perm import allowed_kb_visibilities, check_permission
-from app.tasks.audio_tasks import audio_ingest_task
+from app.security_package.rbac.rbac_check_permission import require_kb_manage_docs
+from app.tasks.audio_tasks import audio_ingest_task, audio_reindex_task
 import httpx
 
 def _clip_url(base: str, audio_id: str, start_ms: int, end_ms: int) -> str:
@@ -489,3 +490,40 @@ def get_audio_clip(
 
     return FileResponse(path=str(clip_path), media_type="audio/mpeg", filename=clip_name)
 
+@router.get("/search", response_model=AudioSearchResp)
+def search_audio(
+    request: Request,
+    q: str = Query(..., min_length=1),
+    k: int = Query(6, ge=1, le=20),
+    current_user: UserInDB = Depends(get_current_user),
+) -> AudioSearchResp:
+    return query_audio(request=request, q=q, k=k, current_user=current_user)
+
+
+
+@router.post("/docs/{audio_id}/reindex")
+def reindex_audio_doc_api(audio_id: str, current_user: UserInDB = Depends(get_current_user)):
+    require_kb_manage_docs(current_user)
+
+    if audio_db.is_audio_running(audio_id):
+        raise HTTPException(status_code=409, detail="audio is running, try later")
+
+    doc = audio_db.get_audio_document(audio_id)
+    if not doc:
+        raise HTTPException(status_code=404, detail="audio not found")
+
+    job_id = f"job-{uuid.uuid4().hex[:12]}"
+    audio_job_db.create_job(job_id, audio_id, overwrite=False, delete_old_file=False, old_stored_path=None)
+
+    async_result = audio_reindex_task.apply_async(
+        args=[job_id, audio_id],
+        queue=getattr(settings, "celery_audio_queue", "audio"),
+    )
+    audio_job_db.bind_task(job_id, async_result.id)
+
+    return {
+        "job_id": job_id,
+        "audio_id": audio_id,
+        "celery_task_id": async_result.id,
+        "status_url": f"/audio/jobs/{job_id}",
+    }

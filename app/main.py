@@ -24,7 +24,9 @@ app = FastAPI(title="Enterprise KB Assistant")
 DATA_DOCS_DIR = Path("./data/docs")
 SESSIONS: dict[str, dict] = {}#存在内存中，后期优化存到redis
 DATA_DOCS_DIR.mkdir(parents=True, exist_ok=True)
+from app.api.audio_admin_api import router as audio_admin_router
 
+app.include_router(audio_admin_router)
 from app.api import audio_api
 app.include_router(audio_api.router)
 from app.api import auth_api
