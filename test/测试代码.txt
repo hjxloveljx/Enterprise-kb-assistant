@@ -28,8 +28,6 @@ curl -X POST http://127.0.0.1:8002/chat \
 
 测试的时候如果出现Internal Server Error错误，立刻去代码里看输出，一定是Python代码报错了。
 
-
-
 uvicorn app.main:app --reload --port 8002
 测试
 #这条代码只能在位置测试

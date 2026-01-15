@@ -40,16 +40,8 @@ def upsert_audio_document(
             cur.execute(
                 sql,
                 (
-                    audio_id,
-                    original_filename,
-                    stored_path,
-                    int(duration_ms),
-                    language,
-                    visibility,
-                    status,
-                    uploader_user_id,
-                    uploader_username,
-                    int(segment_count),
+                    audio_id, original_filename, stored_path, int(duration_ms), language,
+                    visibility, status, uploader_user_id, uploader_username, int(segment_count)
                 ),
             )
 
@@ -71,12 +63,14 @@ def replace_audio_segments(audio_id: str, segments: list[dict[str, Any]]) -> Non
                     ],
                 )
 
-def update_audio_visibility(audio_id: str, visibility: str) -> None:
+def update_audio_visibility(audio_id: str, visibility: str) -> int:
     with get_conn() as conn:
         with conn.cursor() as cur:
-            cur.execute("UPDATE audio_documents SET visibility=%s WHERE audio_id=%s", (visibility, audio_id))
-
-
+            cur.execute(
+                "UPDATE audio_documents SET visibility=%s WHERE audio_id=%s",
+                (visibility, audio_id),
+            )
+            return int(cur.rowcount or 0)
 def replace_audio_segments(audio_id: str, segments: list[dict[str, Any]]) -> None:
     with get_conn() as conn:
         with conn.cursor() as cur:
@@ -132,17 +126,22 @@ def get_audio_segment(audio_id: str, segment_idx: int) -> Optional[dict[str, Any
                 (audio_id, int(segment_idx)),
             )
             return cur.fetchone()
-def get_audio_transcript(audio_id: str, *, max_segments: int = 5000) -> str:
-    segs = list_audio_segments(audio_id, limit=max_segments)
+def get_audio_transcript(audio_id: str) -> dict[str, Any]:
+    segs = list_audio_segments(audio_id)
     lines: list[str] = []
     for s in segs:
-        lines.append(f"[{s['segment_idx']}] {s['text']}")
-    return "\n".join(lines)
+        t = (s.get("text") or "").strip()
+        if t:
+            lines.append(t)
+    return {
+        "audio_id": audio_id,
+        "segment_count": len(segs),
+        "transcript": "\n".join(lines),
+    }
 def update_audio_status(audio_id: str, status: str) -> None:
     with get_conn() as conn:
         with conn.cursor() as cur:
             cur.execute("UPDATE audio_documents SET status=%s WHERE audio_id=%s", (status, audio_id))
-
 
 def update_audio_indexed(audio_id: str, duration_ms: int, language: str | None, segment_count: int, status: str) -> None:
     with get_conn() as conn:
@@ -229,3 +228,24 @@ def audio_stats() -> dict[str, Any]:
                 out["by_status"][str(r["status"])] = int(r["cnt"])
 
     return out
+def delete_audio_document_cascade(audio_id: str) -> dict[str, int]:
+    """
+    Delete DB rows for this audio_id.
+    (vectors/files are handled elsewhere)
+    """
+    with get_conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute("DELETE FROM audio_segments WHERE audio_id=%s", (audio_id,))
+            seg_n = int(cur.rowcount or 0)
+
+            # 如果你有 audio_jobs 表对 audio_id 关联，这里顺便清
+            try:
+                cur.execute("DELETE FROM audio_jobs WHERE audio_id=%s", (audio_id,))
+                job_n = int(cur.rowcount or 0)
+            except Exception:
+                job_n = 0
+
+            cur.execute("DELETE FROM audio_documents WHERE audio_id=%s", (audio_id,))
+            doc_n = int(cur.rowcount or 0)
+
+    return {"documents": doc_n, "segments": seg_n, "jobs": job_n}

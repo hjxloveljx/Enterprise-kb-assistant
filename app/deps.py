@@ -1,7 +1,7 @@
 from langchain_openai import ChatOpenAI, OpenAIEmbeddings
 from app.config import settings
 from app.rag.vectorstore import get_vectorstore, get_audio_vectorstore
-from langchain_community.chat_models import ChatOpenAI
+# from langchain_community.chat_models import ChatOpenAI
 from langchain_huggingface import HuggingFaceEmbeddings
 
 # def get_llm():
@@ -12,12 +12,15 @@ from langchain_huggingface import HuggingFaceEmbeddings
 #         streaming=True,
 #         base_url=settings.base_url,
 #     )
+from langchain_openai import ChatOpenAI
+
 def get_llm():
     return ChatOpenAI(
         model="deepseek-chat",
         openai_api_key=settings.openai_api_key,
         openai_api_base="https://api.deepseek.com",
         temperature=0,
+        streaming=True,
     )
 # def get_embeddings():
 #     return OpenAIEmbeddings(

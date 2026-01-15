@@ -12,7 +12,8 @@ from app.rag.chroma_admin import delete_by_audio_id
 from app.celery_app import celery_app
 
 def _check_cancel(job_id: str):
-    if audio_job_db.is_cancel_requested(job_id):  # 看取消请求是不是1
+    if audio_job_db.is_cancel_requested(job_id):  # 看取消请求是不是110*/.
+
         audio_job_db.mark_cancelled(job_id)  # 数据库先变取消
         raise Ignore()  # 取消当前的任务执行，新版本可能有更好写法
 
