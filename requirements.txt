@@ -39,4 +39,7 @@ webrtcvad==2.0.10
 elasticsearch>=9.2.1
 transformers>=4.40.0
 torch>=2.1.0
+
+pytest==9.0.2
+pytest-mock==3.15.1
 # pip install -U -r requirements.txt
